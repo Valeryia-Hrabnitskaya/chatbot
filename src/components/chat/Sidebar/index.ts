@@ -1,0 +1,1 @@
+export {Sidebar} from "@/components/chat/Sidebar/Sidebar";
