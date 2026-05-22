@@ -1,5 +1,5 @@
 'use client';
-import {useParams} from 'next/navigation';
+import {useParams, useRouter} from 'next/navigation';
 import {Sidebar} from '@/components/chat/Sidebar';
 import {MessageList} from '@/components/chat/MessageList';
 import {MessageInput} from '@/components/chat/MessageInput';
@@ -11,7 +11,9 @@ import type {User} from "@supabase/supabase-js";
 
 export default function ChatPage() {
   const {id} = useParams<{ id: string | undefined }>();
+  const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
 
   const {data: messages = [], isLoading} = useGetChatMessages(id)
   const {streamingMessage, sendMessage, stopGeneration} = useChatStream({
@@ -22,11 +24,17 @@ export default function ChatPage() {
     const initializeUser = async () => {
       const user = await getCurrentUser();
 
+      if (!user) {
+        router.replace('/');
+        return;
+      }
+
       setUser(user);
+      setIsAuthLoading(false);
     }
 
     initializeUser()
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     const firstMessage = localStorage.getItem('firstMessage');
@@ -39,6 +47,14 @@ export default function ChatPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+
+  if (isAuthLoading || !user) {
+    return (
+      <div className="flex items-center justify-center h-screen bg-gray-900">
+        <div className="text-white text-lg">Загрузка...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-screen">
